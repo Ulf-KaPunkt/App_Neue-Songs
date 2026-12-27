@@ -16,6 +16,8 @@ main { width: min(100%, 680px); margin: 0 auto; padding: 18px 20px 36px; }
 h1 { margin: 0 0 23px; font-size: clamp(26px, 6.5vw, 36px); line-height: 1.15; }
 select, button { font: inherit; font-size: 19px; min-height: 52px; border-radius: 9px; width: min(100%, 370px); }
 select { padding: 12px 15px; border: 1px solid var(--gold); background: #171717; color: var(--gold); text-align: center; }
+#acousticVoice { display: block; margin: 10px auto 0; }
+#acousticVoice[hidden] { display: none; }
 button { margin: 16px 0 0; padding: 12px 18px; border: 0; color: #000; background: var(--gold); font-weight: 700; cursor: pointer; touch-action: manipulation; }
 button:active { background: #e8c200; }
 button:disabled { opacity: .6; cursor: default; }
@@ -40,6 +42,11 @@ h2 { font-size: 15px; font-weight: 400; color: #fff; margin: 0 0 11px; }
 <option value="mann">Männersongs</option>
 <option value="frau">Frauensongs</option>
 <option value="acoustic">Acoustic-Set</option>
+</select>
+<select id="acousticVoice" aria-label="Gesang im Acoustic-Set" hidden disabled>
+<option value="alle">Alle Gesänge</option>
+<option value="mann">Männlicher Gesang</option>
+<option value="frau">Weiblicher Gesang</option>
 </select>
 <button type="button" id="draw">🎲 Zufall wählen</button>
 <div id="output" class="placeholder" aria-live="polite" aria-atomic="true">Bereit für die nächste Probe?</div>
@@ -439,6 +446,7 @@ h2 { font-size: 15px; font-weight: 400; color: #fff; margin: 0 0 11px; }
   }
 ];
   const filter = document.getElementById("filter");
+  const acousticVoice = document.getElementById("acousticVoice");
   const button = document.getElementById("draw");
   const output = document.getElementById("output");
   const progress = document.getElementById("progress");
@@ -447,8 +455,16 @@ h2 { font-size: 15px; font-weight: 400; color: #fff; margin: 0 0 11px; }
 
   // Für jeden Filter läuft eine eigene Runde; nach Neuladen ist alles zurückgesetzt.
   const rounds = new Map();
+  function activeMode() {
+    if (filter.value !== "acoustic") return filter.value;
+    return acousticVoice.value === "alle" ? "acoustic" : "acoustic-" + acousticVoice.value;
+  }
   function pool(mode) {
     if (mode === "acoustic") return songs.filter(song => song.acoustic);
+    if (mode === "acoustic-mann" || mode === "acoustic-frau") {
+      const voice = mode.substring("acoustic-".length);
+      return songs.filter(song => song.acoustic && song.voice.includes(voice));
+    }
     if (mode === "mann" || mode === "frau") return songs.filter(song => song.voice.includes(mode));
     return songs.slice();
   }
@@ -457,8 +473,8 @@ h2 { font-size: 15px; font-weight: 400; color: #fff; margin: 0 0 11px; }
     return rounds.get(mode);
   }
   function renderProgress() {
-    const current = pool(filter.value);
-    const state = round(filter.value);
+    const current = pool(activeMode());
+    const state = round(activeMode());
     progress.textContent = state.used.size + " von " + current.length + " Songs gezogen";
   }
   function showSong(song) {
@@ -471,7 +487,9 @@ h2 { font-size: 15px; font-weight: 400; color: #fff; margin: 0 0 11px; }
     output.replaceChildren(title, artist);
   }
   function renderList() {
-    const current = pool(filter.value);
+    acousticVoice.hidden = filter.value !== "acoustic";
+    acousticVoice.disabled = acousticVoice.hidden;
+    const current = pool(activeMode());
     heading.textContent = "Songübersicht (" + current.length + ")";
     const items = current.map(song => {
       const item = document.createElement("li");
@@ -480,7 +498,7 @@ h2 { font-size: 15px; font-weight: 400; color: #fff; margin: 0 0 11px; }
     });
     list.replaceChildren(...items);
     button.disabled = current.length === 0;
-    const state = round(filter.value);
+    const state = round(activeMode());
     if (state.last) {
       showSong(state.last);
     } else {
@@ -491,9 +509,9 @@ h2 { font-size: 15px; font-weight: 400; color: #fff; margin: 0 0 11px; }
   }
 
   function drawSong() {
-    const current = pool(filter.value);
+    const current = pool(activeMode());
     if (!current.length) return;
-    const state = round(filter.value);
+    const state = round(activeMode());
     if (state.used.size === current.length) state.used.clear();
     let remaining = current.filter(song => !state.used.has(song.id));
     // Auch beim Übergang in die nächste Runde nicht unmittelbar wiederholen.
@@ -508,6 +526,7 @@ h2 { font-size: 15px; font-weight: 400; color: #fff; margin: 0 0 11px; }
   }
 
   filter.addEventListener("change", renderList);
+  acousticVoice.addEventListener("change", renderList);
   button.addEventListener("click", drawSong);
   renderList();
 })();
