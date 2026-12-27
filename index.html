@@ -459,13 +459,16 @@ h2 { font-size: 15px; font-weight: 400; color: #fff; margin: 0 0 11px; }
     if (filter.value !== "acoustic") return filter.value;
     return acousticVoice.value === "alle" ? "acoustic" : "acoustic-" + acousticVoice.value;
   }
+  function matchesVoice(song, voice) {
+    return song.voice.length === 0 || song.voice.includes(voice);
+  }
   function pool(mode) {
     if (mode === "acoustic") return songs.filter(song => song.acoustic);
     if (mode === "acoustic-mann" || mode === "acoustic-frau") {
       const voice = mode.substring("acoustic-".length);
-      return songs.filter(song => song.acoustic && song.voice.includes(voice));
+      return songs.filter(song => song.acoustic && matchesVoice(song, voice));
     }
-    if (mode === "mann" || mode === "frau") return songs.filter(song => song.voice.includes(mode));
+    if (mode === "mann" || mode === "frau") return songs.filter(song => matchesVoice(song, mode));
     return songs.slice();
   }
   function round(mode) {
