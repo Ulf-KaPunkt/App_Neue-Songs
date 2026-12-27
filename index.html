@@ -16,8 +16,10 @@ main { width: min(100%, 680px); margin: 0 auto; padding: 18px 20px 36px; }
 h1 { margin: 0 0 23px; font-size: clamp(26px, 6.5vw, 36px); line-height: 1.15; }
 select, button { font: inherit; font-size: 19px; min-height: 52px; border-radius: 9px; width: min(100%, 370px); }
 select { padding: 12px 15px; border: 1px solid var(--gold); background: #171717; color: var(--gold); text-align: center; }
-#acousticVoice { display: block; margin: 10px auto 0; }
-#acousticVoice[hidden] { display: none; }
+.filters { width: min(100%, 370px); margin: 0 auto; display: grid; gap: 12px; }
+.filter-field { display: grid; gap: 5px; text-align: left; }
+.filter-field label { color: #fff; font-size: 15px; font-weight: 400; }
+.filter-field select { display: block; width: 100%; }
 button { margin: 16px 0 0; padding: 12px 18px; border: 0; color: #000; background: var(--gold); font-weight: 700; cursor: pointer; touch-action: manipulation; }
 button:active { background: #e8c200; }
 button:disabled { opacity: .6; cursor: default; }
@@ -37,17 +39,24 @@ h2 { font-size: 15px; font-weight: 400; color: #fff; margin: 0 0 11px; }
 <main>
 <img class="logo" src="rockreloaded-logo-final.png" alt="Rock Reloaded" />
 <h1>🎸 Mini-Proben-App</h1>
-<select id="filter" aria-label="Songauswahl">
+<div class="filters">
+<div class="filter-field">
+<label for="filter">Repertoire</label>
+<select id="filter">
 <option value="alle">Alle Songs</option>
-<option value="mann">Männersongs</option>
-<option value="frau">Frauensongs</option>
+<option value="rock">Rock-Set</option>
 <option value="acoustic">Acoustic-Set</option>
 </select>
-<select id="acousticVoice" aria-label="Gesang im Acoustic-Set" hidden disabled>
-<option value="alle">Alle Gesänge</option>
+</div>
+<div class="filter-field">
+<label for="voiceFilter">Gesang</label>
+<select id="voiceFilter">
+<option value="alle">Alle Gesangsstimmen</option>
 <option value="mann">Männlicher Gesang</option>
 <option value="frau">Weiblicher Gesang</option>
 </select>
+</div>
+</div>
 <button type="button" id="draw">🎲 Zufall wählen</button>
 <div id="output" class="placeholder" aria-live="polite" aria-atomic="true">Bereit für die nächste Probe?</div>
 <p id="progress" aria-live="polite"></p>
@@ -59,394 +68,635 @@ h2 { font-size: 15px; font-weight: 400; color: #fff; margin: 0 0 11px; }
 <script>
 (() => {
   "use strict";
-  // Grundlage: bisherige Mini-App und Setlist_2027_Master, Stand 24.12.2026.
+  // Verbindliche Quelle: Setlist_2027_Master.xlsx, Version 7.0 (24.12.2026). Aktiv und In Probe, keine gestrichenen Titel.
   const songs = [
   {
-    "id": "69",
-    "title": "Sunday Bloody Sunday",
-    "artist": "U2",
-    "voice": [],
-    "acoustic": false
-  },
-  {
-    "id": "45",
-    "title": "Denkmal",
-    "artist": "Wir sind Helden",
-    "voice": [
-      "frau"
-    ],
-    "acoustic": false
-  },
-  {
-    "id": "26",
-    "title": "Friday I’m in Love",
-    "artist": "The Cure",
+    "id": "67",
+    "title": "Alkohol",
+    "artist": "Herbert Grönemeyer",
+    "rock": true,
+    "acoustic": false,
     "voice": [
       "mann"
-    ],
-    "acoustic": true
+    ]
   },
   {
-    "id": "50",
-    "title": "You Give Love a Bad Name",
-    "artist": "Bon Jovi",
-    "voice": [
-      "frau"
-    ],
-    "acoustic": false
-  },
-  {
-    "id": "12",
-    "title": "Wonderwall",
-    "artist": "Oasis",
+    "id": "66",
+    "title": "All the Small Things",
+    "artist": "Blink-182",
+    "rock": true,
+    "acoustic": false,
     "voice": [
       "mann"
-    ],
-    "acoustic": true
-  },
-  {
-    "id": "70",
-    "title": "When I Come Around",
-    "artist": "Green Day",
-    "voice": [
-      "mann"
-    ],
-    "acoustic": false
-  },
-  {
-    "id": "15",
-    "title": "Mr. Jones",
-    "artist": "Counting Crows",
-    "voice": [
-      "frau"
-    ],
-    "acoustic": true
-  },
-  {
-    "id": "47",
-    "title": "Westerland",
-    "artist": "Die Ärzte",
-    "voice": [
-      "mann",
-      "frau"
-    ],
-    "acoustic": false
-  },
-  {
-    "id": "46",
-    "title": "Bohemian Like You",
-    "artist": "Dandy Warhols",
-    "voice": [
-      "mann"
-    ],
-    "acoustic": false
-  },
-  {
-    "id": "36",
-    "title": "Shallow",
-    "artist": "Lady Gaga & Bradley Cooper",
-    "voice": [],
-    "acoustic": true
-  },
-  {
-    "id": "37",
-    "title": "Ironic",
-    "artist": "Alanis Morissette",
-    "voice": [],
-    "acoustic": true
-  },
-  {
-    "id": "38",
-    "title": "Under the Bridge",
-    "artist": "Red Hot Chili Peppers",
-    "voice": [],
-    "acoustic": true
-  },
-  {
-    "id": "39",
-    "title": "Lovesong",
-    "artist": "The Cure (Akustikversion)",
-    "voice": [],
-    "acoustic": true
-  },
-  {
-    "id": "40",
-    "title": "One",
-    "artist": "Johnny Cash",
-    "voice": [],
-    "acoustic": true
-  },
-  {
-    "id": "41",
-    "title": "Hey Ya!",
-    "artist": "Return to Dust (Live at Red Rocks)",
-    "voice": [],
-    "acoustic": true
+    ]
   },
   {
     "id": "6",
     "title": "Another Cup of Coffee",
     "artist": "Mike & The Mechanics",
+    "rock": true,
+    "acoustic": true,
     "voice": [
       "mann"
-    ],
-    "acoustic": true
+    ]
   },
   {
     "id": "10",
     "title": "Beast of Burden",
     "artist": "Bette Midler",
+    "rock": true,
+    "acoustic": true,
     "voice": [
       "frau"
-    ],
-    "acoustic": true
+    ]
   },
   {
     "id": "31",
     "title": "Because the Night",
     "artist": "Patti Smith",
+    "rock": true,
+    "acoustic": true,
     "voice": [
       "frau"
-    ],
-    "acoustic": true
+    ]
   },
   {
     "id": "22",
     "title": "Bitch",
     "artist": "Meredith Brooks",
+    "rock": true,
+    "acoustic": true,
     "voice": [
       "frau"
-    ],
-    "acoustic": true
+    ]
+  },
+  {
+    "id": "46",
+    "title": "Bohemian Like You",
+    "artist": "The Dandy Warhols",
+    "rock": true,
+    "acoustic": false,
+    "voice": [
+      "mann"
+    ]
+  },
+  {
+    "id": "62",
+    "title": "Born to Be Wild",
+    "artist": "Steppenwolf",
+    "rock": true,
+    "acoustic": false,
+    "voice": [
+      "mann"
+    ]
   },
   {
     "id": "3",
     "title": "Boys Don’t Cry",
     "artist": "The Cure",
+    "rock": true,
+    "acoustic": true,
     "voice": [
       "mann"
-    ],
-    "acoustic": true
+    ]
+  },
+  {
+    "id": "45",
+    "title": "Denkmal",
+    "artist": "Wir sind Helden",
+    "rock": true,
+    "acoustic": false,
+    "voice": [
+      "frau"
+    ]
   },
   {
     "id": "59",
     "title": "Du hast den Farbfilm vergessen",
     "artist": "Radio Havanna",
+    "rock": true,
+    "acoustic": true,
     "voice": [
       "mann"
-    ],
-    "acoustic": true
+    ]
   },
   {
     "id": "23",
     "title": "Ein Kompliment",
     "artist": "Sportfreunde Stiller",
+    "rock": true,
+    "acoustic": true,
     "voice": [
       "mann"
-    ],
-    "acoustic": true
+    ]
+  },
+  {
+    "id": "61",
+    "title": "Entre Dos Tierras",
+    "artist": "Héroes del Silencio",
+    "rock": true,
+    "acoustic": false,
+    "voice": [
+      "mann"
+    ]
+  },
+  {
+    "id": "53",
+    "title": "Es geht mir gut",
+    "artist": "Westernhagen",
+    "rock": true,
+    "acoustic": false,
+    "voice": [
+      "mann"
+    ]
+  },
+  {
+    "id": "43",
+    "title": "Every You Every Me",
+    "artist": "Placebo",
+    "rock": true,
+    "acoustic": false,
+    "voice": [
+      "mann"
+    ]
+  },
+  {
+    "id": "26",
+    "title": "Friday I’m in Love",
+    "artist": "The Cure",
+    "rock": true,
+    "acoustic": true,
+    "voice": [
+      "mann"
+    ]
+  },
+  {
+    "id": "41",
+    "title": "Hey Ya!",
+    "artist": "Return to Dust (Live at Red Rocks)",
+    "rock": false,
+    "acoustic": true,
+    "voice": []
+  },
+  {
+    "id": "64",
+    "title": "Highway to Hell",
+    "artist": "AC/DC",
+    "rock": true,
+    "acoustic": false,
+    "voice": [
+      "frau"
+    ]
   },
   {
     "id": "21",
     "title": "Hollywood Hills",
     "artist": "Sunrise Avenue",
+    "rock": true,
+    "acoustic": true,
     "voice": [
       "mann"
-    ],
-    "acoustic": true
+    ]
+  },
+  {
+    "id": "52",
+    "title": "I Love Rock 'n' Roll",
+    "artist": "Joan Jett",
+    "rock": true,
+    "acoustic": false,
+    "voice": [
+      "frau"
+    ]
   },
   {
     "id": "56",
     "title": "I'm Gonna Be (500 Miles)",
     "artist": "The Proclaimers",
+    "rock": true,
+    "acoustic": true,
     "voice": [
       "mann"
-    ],
-    "acoustic": true
+    ]
   },
   {
     "id": "25",
     "title": "Ich lebe",
     "artist": "Christina Stürmer",
+    "rock": true,
+    "acoustic": true,
     "voice": [
       "frau"
-    ],
-    "acoustic": true
+    ]
+  },
+  {
+    "id": "37",
+    "title": "Ironic",
+    "artist": "Alanis Morissette",
+    "rock": false,
+    "acoustic": true,
+    "voice": []
+  },
+  {
+    "id": "54",
+    "title": "It's My Life",
+    "artist": "Bon Jovi",
+    "rock": true,
+    "acoustic": false,
+    "voice": [
+      "frau"
+    ]
   },
   {
     "id": "32",
     "title": "Kling Klang",
     "artist": "Keimzeit",
+    "rock": true,
+    "acoustic": true,
     "voice": [
       "mann"
-    ],
-    "acoustic": true
+    ]
   },
   {
     "id": "20",
     "title": "Let It Rain",
     "artist": "Amanda Marshall",
+    "rock": true,
+    "acoustic": true,
     "voice": [
       "frau"
-    ],
-    "acoustic": true
+    ]
+  },
+  {
+    "id": "42",
+    "title": "Let Me Entertain You",
+    "artist": "Robbie Williams",
+    "rock": true,
+    "acoustic": false,
+    "voice": [
+      "mann"
+    ]
   },
   {
     "id": "11",
     "title": "Like the Way I Do",
     "artist": "Melissa Etheridge",
+    "rock": true,
+    "acoustic": true,
     "voice": [
       "frau"
-    ],
-    "acoustic": true
+    ]
   },
   {
     "id": "14",
     "title": "Losing My Religion",
     "artist": "R.E.M.",
+    "rock": true,
+    "acoustic": true,
     "voice": [
       "mann"
-    ],
-    "acoustic": true
+    ]
+  },
+  {
+    "id": "39",
+    "title": "Lovesong",
+    "artist": "The Cure (Akustikversion)",
+    "rock": false,
+    "acoustic": true,
+    "voice": []
+  },
+  {
+    "id": "15",
+    "title": "Mr. Jones",
+    "artist": "Counting Crows",
+    "rock": true,
+    "acoustic": true,
+    "voice": [
+      "frau"
+    ]
   },
   {
     "id": "8",
     "title": "Mr. Rock & Roll",
     "artist": "Amy Macdonald",
+    "rock": true,
+    "acoustic": true,
     "voice": [
       "frau"
-    ],
-    "acoustic": true
+    ]
+  },
+  {
+    "id": "60",
+    "title": "Narcotic",
+    "artist": "Liquido",
+    "rock": true,
+    "acoustic": false,
+    "voice": [
+      "mann"
+    ]
+  },
+  {
+    "id": "58",
+    "title": "Nobody's Wife",
+    "artist": "Anouk",
+    "rock": true,
+    "acoustic": false,
+    "voice": [
+      "frau"
+    ]
   },
   {
     "id": "18",
     "title": "Ohne dich",
     "artist": "Seelig",
+    "rock": false,
+    "acoustic": true,
     "voice": [
       "frau"
-    ],
-    "acoustic": true
+    ]
+  },
+  {
+    "id": "40",
+    "title": "One",
+    "artist": "Johnny Cash",
+    "rock": false,
+    "acoustic": true,
+    "voice": []
+  },
+  {
+    "id": "48",
+    "title": "Ready to Go",
+    "artist": "Republica",
+    "rock": true,
+    "acoustic": false,
+    "voice": [
+      "frau"
+    ]
+  },
+  {
+    "id": "65",
+    "title": "Rock 'n' Roll Queen",
+    "artist": "The Subways",
+    "rock": true,
+    "acoustic": false,
+    "voice": [
+      "mann"
+    ]
   },
   {
     "id": "9",
     "title": "Runaway Train",
     "artist": "Soul Asylum",
+    "rock": true,
+    "acoustic": true,
     "voice": [
       "mann"
-    ],
-    "acoustic": true
+    ]
+  },
+  {
+    "id": "49",
+    "title": "Seven Nation Army",
+    "artist": "The White Stripes",
+    "rock": true,
+    "acoustic": false,
+    "voice": [
+      "mann"
+    ]
+  },
+  {
+    "id": "44",
+    "title": "Sexy",
+    "artist": "Westernhagen",
+    "rock": true,
+    "acoustic": false,
+    "voice": [
+      "mann"
+    ]
+  },
+  {
+    "id": "36",
+    "title": "Shallow",
+    "artist": "Lady Gaga & Bradley Cooper",
+    "rock": false,
+    "acoustic": true,
+    "voice": []
+  },
+  {
+    "id": "51",
+    "title": "Sleeping in My Car",
+    "artist": "Roxette",
+    "rock": true,
+    "acoustic": false,
+    "voice": [
+      "frau"
+    ]
+  },
+  {
+    "id": "68",
+    "title": "Smells Like Teen Spirit",
+    "artist": "Nirvana",
+    "rock": true,
+    "acoustic": false,
+    "voice": []
+  },
+  {
+    "id": "63",
+    "title": "Smoke on the Water",
+    "artist": "Deep Purple",
+    "rock": true,
+    "acoustic": false,
+    "voice": [
+      "frau"
+    ]
   },
   {
     "id": "24",
     "title": "Summer of ’69",
     "artist": "Bryan Adams (MTV Unplugged)",
+    "rock": true,
+    "acoustic": true,
     "voice": [
       "frau"
-    ],
-    "acoustic": true
+    ]
+  },
+  {
+    "id": "69",
+    "title": "Sunday Bloody Sunday",
+    "artist": "U2",
+    "rock": true,
+    "acoustic": false,
+    "voice": []
   },
   {
     "id": "28",
     "title": "T.N.T.",
     "artist": "AC/DC",
+    "rock": true,
+    "acoustic": true,
     "voice": [
       "frau"
-    ],
-    "acoustic": true
+    ]
   },
   {
     "id": "1",
     "title": "Talkin’ ’bout a Revolution",
     "artist": "Tracy Chapman",
+    "rock": true,
+    "acoustic": true,
     "voice": [
       "frau"
-    ],
-    "acoustic": true
+    ]
+  },
+  {
+    "id": "57",
+    "title": "Teenage Dirtbag",
+    "artist": "Wheatus",
+    "rock": true,
+    "acoustic": false,
+    "voice": [
+      "mann"
+    ]
   },
   {
     "id": "19",
     "title": "The River",
     "artist": "Bruce Springsteen",
+    "rock": false,
+    "acoustic": true,
     "voice": [
       "mann"
-    ],
-    "acoustic": true
+    ]
   },
   {
     "id": "4",
     "title": "These Boots Are Made for Walkin’",
     "artist": "Nancy Sinatra",
+    "rock": true,
+    "acoustic": true,
     "voice": [
       "frau"
-    ],
-    "acoustic": true
+    ]
   },
   {
     "id": "2",
     "title": "This Is the Life",
     "artist": "Amy Macdonald",
+    "rock": true,
+    "acoustic": true,
     "voice": [
       "frau"
-    ],
-    "acoustic": true
+    ]
   },
   {
     "id": "5",
     "title": "Torn",
     "artist": "Natalie Imbruglia",
+    "rock": true,
+    "acoustic": true,
     "voice": [
       "frau"
-    ],
-    "acoustic": true
+    ]
+  },
+  {
+    "id": "55",
+    "title": "Trouble",
+    "artist": "Pink",
+    "rock": true,
+    "acoustic": false,
+    "voice": [
+      "frau"
+    ]
+  },
+  {
+    "id": "38",
+    "title": "Under the Bridge",
+    "artist": "Red Hot Chili Peppers",
+    "rock": false,
+    "acoustic": true,
+    "voice": []
   },
   {
     "id": "27",
     "title": "Weak",
     "artist": "Skunk Anansie",
+    "rock": true,
+    "acoustic": true,
     "voice": [
       "frau"
-    ],
-    "acoustic": true
+    ]
+  },
+  {
+    "id": "47",
+    "title": "Westerland",
+    "artist": "Die Ärzte",
+    "rock": true,
+    "acoustic": false,
+    "voice": [
+      "mann"
+    ]
   },
   {
     "id": "34",
     "title": "What’s Up",
     "artist": "4 Non Blondes",
+    "rock": true,
+    "acoustic": true,
     "voice": [
       "frau"
-    ],
-    "acoustic": true
+    ]
   },
   {
     "id": "29",
     "title": "Wish You Were Here",
     "artist": "Pink Floyd",
+    "rock": false,
+    "acoustic": true,
     "voice": [
       "mann"
-    ],
-    "acoustic": true
+    ]
+  },
+  {
+    "id": "12",
+    "title": "Wonderwall",
+    "artist": "Oasis",
+    "rock": true,
+    "acoustic": true,
+    "voice": [
+      "mann"
+    ]
+  },
+  {
+    "id": "50",
+    "title": "You Give Love a Bad Name",
+    "artist": "Bon Jovi",
+    "rock": true,
+    "acoustic": false,
+    "voice": [
+      "frau"
+    ]
   },
   {
     "id": "30",
     "title": "Zombie",
     "artist": "The Cranberries",
+    "rock": true,
+    "acoustic": true,
     "voice": [
       "frau"
-    ],
-    "acoustic": true
+    ]
   },
   {
     "id": "33",
     "title": "Über den Wolken",
     "artist": "Dieter Thomas Kuhn",
+    "rock": true,
+    "acoustic": true,
     "voice": [
       "mann"
-    ],
-    "acoustic": true
+    ]
   }
 ];
   const filter = document.getElementById("filter");
-  const acousticVoice = document.getElementById("acousticVoice");
+  const voiceFilter = document.getElementById("voiceFilter");
   const button = document.getElementById("draw");
   const output = document.getElementById("output");
   const progress = document.getElementById("progress");
@@ -456,20 +706,14 @@ h2 { font-size: 15px; font-weight: 400; color: #fff; margin: 0 0 11px; }
   // Für jeden Filter läuft eine eigene Runde; nach Neuladen ist alles zurückgesetzt.
   const rounds = new Map();
   function activeMode() {
-    if (filter.value !== "acoustic") return filter.value;
-    return acousticVoice.value === "alle" ? "acoustic" : "acoustic-" + acousticVoice.value;
+    return filter.value + ":" + voiceFilter.value;
   }
   function matchesVoice(song, voice) {
-    return song.voice.length === 0 || song.voice.includes(voice);
+    return voice === "alle" || song.voice.length === 0 || song.voice.includes(voice);
   }
   function pool(mode) {
-    if (mode === "acoustic") return songs.filter(song => song.acoustic);
-    if (mode === "acoustic-mann" || mode === "acoustic-frau") {
-      const voice = mode.substring("acoustic-".length);
-      return songs.filter(song => song.acoustic && matchesVoice(song, voice));
-    }
-    if (mode === "mann" || mode === "frau") return songs.filter(song => matchesVoice(song, mode));
-    return songs.slice();
+    const [set, voice] = mode.split(":");
+    return songs.filter(song => (set === "alle" || song[set]) && matchesVoice(song, voice));
   }
   function round(mode) {
     if (!rounds.has(mode)) rounds.set(mode, { used: new Set(), last: null });
@@ -490,8 +734,6 @@ h2 { font-size: 15px; font-weight: 400; color: #fff; margin: 0 0 11px; }
     output.replaceChildren(title, artist);
   }
   function renderList() {
-    acousticVoice.hidden = filter.value !== "acoustic";
-    acousticVoice.disabled = acousticVoice.hidden;
     const current = pool(activeMode());
     heading.textContent = "Songübersicht (" + current.length + ")";
     const items = current.map(song => {
@@ -529,7 +771,7 @@ h2 { font-size: 15px; font-weight: 400; color: #fff; margin: 0 0 11px; }
   }
 
   filter.addEventListener("change", renderList);
-  acousticVoice.addEventListener("change", renderList);
+  voiceFilter.addEventListener("change", renderList);
   button.addEventListener("click", drawSong);
   renderList();
 })();
